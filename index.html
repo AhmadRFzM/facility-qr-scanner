@@ -82,10 +82,40 @@
               fps: 10,
               qrbox: { width: 250, height: 250 }
             },
-            function(decodedText) {
-              message.textContent = 'QR شناسایی شد: ' + decodedText;
-              stopScanner();
-            }
+           function(decodedText) {
+
+  message.textContent = 'QR شناسایی شد؛ در حال ارسال به برنامه اصلی...';
+
+  if (!window.opener) {
+    message.textContent = 'برنامه اصلی پیدا نشد. صفحه اسکنر را از داخل برنامه اصلی باز کنید.';
+    return;
+  }
+
+  scanner.stop()
+    .then(function() {
+
+      scanner.clear();
+
+      window.opener.postMessage(
+        {
+          type: 'QR_SCANNED',
+          token: decodedText
+        },
+        '*'
+      );
+
+      message.textContent = 'توکن به برنامه اصلی ارسال شد.';
+
+      setTimeout(function() {
+        window.close();
+      }, 1000);
+
+    })
+    .catch(function(error) {
+      message.textContent = 'خطا در توقف دوربین: ' + error;
+    });
+
+}
           );
         })
         .catch(function(error) {
