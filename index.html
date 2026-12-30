@@ -1,0 +1,111 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>آزمایش اسکن QR</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <style>
+    body {
+      font-family: Tahoma, sans-serif;
+      text-align: center;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+
+    button {
+      padding: 12px 25px;
+      margin: 10px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    #qr-reader {
+      width: 100%;
+      max-width: 400px;
+      margin: 20px auto;
+    }
+
+    #message {
+      margin: 20px;
+      font-size: 15px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h2>آزمایش دوربین و اسکن QR</h2>
+
+  <button onclick="startScanner()">شروع دوربین</button>
+  <button onclick="stopScanner()">توقف دوربین</button>
+
+  <div id="qr-reader"></div>
+  <div id="message">برای شروع، دکمه شروع دوربین را بزنید.</div>
+
+  <script>
+    var scanner = null;
+
+    function startScanner() {
+      var message = document.getElementById('message');
+
+      if (typeof Html5Qrcode === 'undefined') {
+        message.textContent = 'کتابخانه اسکن QR بارگذاری نشده است.';
+        return;
+      }
+
+      message.textContent = 'در حال راه‌اندازی دوربین...';
+
+      scanner = new Html5Qrcode('qr-reader');
+
+      Html5Qrcode.getCameras()
+        .then(function(cameras) {
+
+          if (!cameras || cameras.length === 0) {
+            throw new Error('دوربینی پیدا نشد.');
+          }
+
+          var camera = cameras.find(function(item) {
+            return /back|rear|environment/i.test(item.label);
+          });
+
+          var cameraId = camera
+            ? camera.id
+            : cameras[cameras.length - 1].id;
+
+          return scanner.start(
+            cameraId,
+            {
+              fps: 10,
+              qrbox: { width: 250, height: 250 }
+            },
+            function(decodedText) {
+              message.textContent = 'QR شناسایی شد: ' + decodedText;
+              stopScanner();
+            }
+          );
+        })
+        .catch(function(error) {
+          message.textContent = 'خطای دوربین: ' + error;
+        });
+    }
+
+    function stopScanner() {
+      if (scanner && scanner.isScanning) {
+        scanner.stop()
+          .then(function() {
+            scanner.clear();
+          })
+          .catch(function(error) {
+            document.getElementById('message').textContent =
+              'خطا در توقف دوربین: ' + error;
+          });
+      }
+    }
+  </script>
+
+</body>
+</html>
